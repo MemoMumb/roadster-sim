@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "roadster-sim"
 version = "0.1.0"
-dependencies = ["numpy"]
+dependencies = ["numpy, scipy, abc"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
