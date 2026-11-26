@@ -1,6 +1,7 @@
 import numpy as np
 from roadster.vehicle import Vehicle, ControlPoint
 from roadster.dynamics_solver import DynamicsSolver
+from roadster.planar import Solver2D, State2D
 
 class Simulation:
     def __init__(self, state: np.ndarray, vehicle: Vehicle, solver: DynamicsSolver):
@@ -9,6 +10,7 @@ class Simulation:
         self.solver = solver
 
     def run(self):
+          
         pass
 
     
