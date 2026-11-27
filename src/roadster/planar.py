@@ -31,17 +31,28 @@ class Force:
     location: ControlPoint #point of application, on the car body.
 
 
+#perhaps this does not need to be a class?
 class Solver2D(DynamicsSolver):
     def __init__(self):
         pass
+
+    #find acceleration and angular acceleration
     def derivative(self,
-                   state: np.ndarray,
-                   vehicle: Vehicle,
-                   forces: np.ndarray,
-                   moments: float):
-        acceleration = np.asarray(forces) / vehicle.mass
+                   state: State2D,
+                   vehicle: Vehicle, 
+                   *forces: Force):
+
+        net_force = np.zeros(3)
+        moments = self.moment(state.rotation, *forces)
+
+        for force in forces:
+            net_force += force.magnitudes
+
+        acceleration = net_force / vehicle.mass
         I_zz = np.asarray(vehicle.inertia).flat[0]
+        
         alpha = moments / I_zz
+        
         return acceleration, alpha
 
     @staticmethod
