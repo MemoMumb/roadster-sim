@@ -10,7 +10,6 @@ class Simulation:
         self.solver = solver
 
     def run(self):
-          
         pass
 
     
