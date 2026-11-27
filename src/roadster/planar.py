@@ -15,15 +15,17 @@ class State2D:
     angular_acceleration: float
 
     def vectorize(self):
-        vec = np.array([self.position[0], self.position[1], self.rotation,
+        com_vec = np.array([self.position[0], self.position[1], self.rotation,
                         self.velocity[0], self.velocity[1], self.angular_velocity])
-        return vec
-    def devectorize(cls, vec):
+        return com_vec
+
+    @classmethod
+    def devectorize(cls, com_vec):
         return cls(
-            position= vec[0:2].copy(),
-            rotation= vec[2],
-            velocity= vec[3:5].copy(),
-            angular_velocity= vec[5])
+            position= com_vec[0:2].copy(),
+            rotation= com_vec[2],
+            velocity= com_vec[3:5].copy(),
+            angular_velocity= com_vec[5])
 
 @dataclass
 class Force:
