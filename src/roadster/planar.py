@@ -1,5 +1,6 @@
 from roadster.dynamics_solver import DynamicsSolver
 from roadster.vehicle import Vehicle
+from roadster.vehicle import ControlPoint
 from dataclasses import dataclass
 import numpy as np
 
@@ -24,6 +25,11 @@ class State2D:
             velocity= vec[3:5].copy(),
             angular_velocity= vec[5])
 
+@dataclass
+class Force:
+    magnitudes: np.ndarray #magnitudes, relative to the world frame
+    location: ControlPoint #point of application, on the car body.
+
 
 class Solver2D(DynamicsSolver):
     def __init__(self):
@@ -42,8 +48,8 @@ class Solver2D(DynamicsSolver):
     def rotation_matrix(theta):
         cos = np.cos(theta)
         sin = np.sin(theta)
-        r = np.array([cos, -sin],
-                     [sin, cos])
+        r = np.array([[cos, sin],
+                     [-sin, cos]])
         return r
 
     def controlpoint_kinematics(self,
@@ -54,11 +60,18 @@ class Solver2D(DynamicsSolver):
 
         pos = state.position + r_world
         velo = state.velocity + state.angular_velocity  \
-            * np.array([-r_world[1] , r_world[0]])
+            * np.array([r_world[1] , -r_world[0]])
         return pos, velo
 
-    def moment(self, theta, position, forces):
-        r_body = np.array([position[0], position[2]])
-        r_world = self.rotation_matrix(theta) # r_body
-        moment = r_world[0] * forces[1] - r_world[1] * forces[0]
+
+    #find moment as a result of an applied force (force in world frame)
+    #a force is applied on a ControlPoint object (location in in-body frame)
+    #convert the location to world frame for the moment (M = r x F)
+    def moment(self, theta, *forces):
+        moment = 0
+        for force in forces:
+            r = self.rotation_matrix(theta) @ np.array([force.location.pos[0]], [force.location.pos[2]])
+            r = np.array([r[0], 0, r[1]])
+            F = force.magnitudes
+            moment += np.cross(r, F)[1]
         return moment

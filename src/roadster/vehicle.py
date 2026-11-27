@@ -13,4 +13,6 @@ class Vehicle:
 @dataclass
 class ControlPoint:
     name: str
-    pos: np.ndarray
+
+    #position: for 2d, [x, 0, z]. for 3d, [x, y, z] with respect to center of mass.
+    pos: np.ndarray 
