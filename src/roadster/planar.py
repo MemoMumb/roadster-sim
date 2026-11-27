@@ -1,6 +1,7 @@
 from roadster.dynamics_solver import DynamicsSolver
 from roadster.vehicle import Vehicle
 from roadster.vehicle import ControlPoint
+from roadster.simulation import Force
 from dataclasses import dataclass
 import numpy as np
 
@@ -24,12 +25,6 @@ class State2D:
             rotation= vec[2],
             velocity= vec[3:5].copy(),
             angular_velocity= vec[5])
-
-@dataclass
-class Force:
-    magnitudes: np.ndarray #magnitudes, relative to the world frame
-    location: ControlPoint #point of application, on the car body.
-
 
 #perhaps this does not need to be a class?
 class Solver2D(DynamicsSolver):

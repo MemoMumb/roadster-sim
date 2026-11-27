@@ -1,17 +1,22 @@
 import numpy as np
+from dataclasses import dataclass
 from roadster.vehicle import Vehicle, ControlPoint
 from roadster.dynamics_solver import DynamicsSolver
 from roadster.planar import Solver2D, State2D
 
+@dataclass
 class Simulation:
-    def __init__(self, state: np.ndarray, vehicle: Vehicle, solver: DynamicsSolver):
-        self.state = state
-        self.vehicle = vehicle
-        self.solver = solver
-
+    state: np.ndarray 
+    vehicle: Vehicle
+    solver: DynamicsSolver
+        
     def run(self):
         pass
 
+@dataclass
+class Force:
+    magnitudes: np.ndarray #magnitudes, relative to the world frame
+    location: ControlPoint #point of application, on the car body.
     
 if __name__ == "__main__":
     r2d_points = {
