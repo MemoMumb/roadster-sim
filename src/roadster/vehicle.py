@@ -6,6 +6,9 @@ class Vehicle:
     mass: int
     inertia: np.ndarray
     control_points: dict
+    k: float = 400e3      # suspension stiffness per wheel [N/m]
+    c: float = 25e3       # suspension damping per wheel [N s/m]
+    mu: float = 0.9       # tire-road friction coefficient
 
 @dataclass
 class ControlPoint:
