@@ -68,13 +68,13 @@ class Solver2D(DynamicsSolver):
     def controlpoint_kinematics(self,
                                 state: State2D,
                                 position: np.ndarray):
-        r_body = np.array([position[0], position[2]])
-        r_world = self.rotation_matrix(state.rotation) @ r_body
+        r_rel_body = np.array([position[0], position[2]])
+        r_rel_world = self.rotation_matrix(state.rotation) @ r_rel_body
 
-        pos = state.position + r_world
-        velo = state.velocity + state.angular_velocity  \
-            * np.array([r_world[1] , -r_world[0]])
-        return pos, velo
+        pos_world = state.position + r_rel_world
+        velo_term = state.velocity + state.angular_velocity  \
+            * np.array([r_rel_world[1] , -r_rel_world[0]])
+        return pos_world, velo_term
 
 
     #find moment as a result of an applied force (force in world frame)
