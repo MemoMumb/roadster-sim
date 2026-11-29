@@ -1,7 +1,7 @@
 from roadster.dynamics_solver import DynamicsSolver
 from roadster.vehicle import Vehicle
 from roadster.vehicle import ControlPoint
-from roadster.simulation import Force
+from roadster.force import Force
 from dataclasses import dataclass
 import numpy as np
 
@@ -15,9 +15,15 @@ class State2D:
     angular_velocity: float
     angular_acceleration: float
 
+    def __post_init__(self):
+        self.position = np.array(self.position, dtype= float)
+        self.velocity = np.array(self.velocity, dtype= float)
+        self.acceleration = np.array(self.acceleration, dtype= float)
+
     def vectorize(self):
         com_vec = np.array([self.position[0], self.position[1], self.rotation,
-                        self.velocity[0], self.velocity[1], self.angular_velocity])
+                        self.velocity[0], self.velocity[1], self.angular_velocity, 
+                        self.acceleration[0], self.acceleration[1], self.angular_acceleration])
         return com_vec
 
     @classmethod
@@ -25,8 +31,13 @@ class State2D:
         return cls(
             position= com_vec[0:2].copy(),
             rotation= com_vec[2],
+            
             velocity= com_vec[3:5].copy(),
-            angular_velocity= com_vec[5])
+            angular_velocity= com_vec[5],
+
+            acceleration= com_vec[6:8].copy(),
+            angular_acceleration= com_vec[8]
+            )
 
 #perhaps this does not need to be a class?
 class Solver2D(DynamicsSolver):
@@ -50,7 +61,7 @@ class Solver2D(DynamicsSolver):
         
         alpha = moments / I_zz
         
-        return acceleration, alpha
+        return np.array([acceleration[0], acceleration[2]]), alpha
 
     @staticmethod
     def rotation_matrix(theta):
@@ -78,7 +89,7 @@ class Solver2D(DynamicsSolver):
     def moment(self, theta, *forces):
         moment = 0
         for force in forces:
-            r = self.rotation_matrix(theta) @ np.array([force.location.pos[0]], [force.location.pos[2]])
+            r = self.rotation_matrix(theta) @ np.array([force.location.pos[0], force.location.pos[2]])
             r = np.array([r[0], 0, r[1]])
             F = force.magnitudes
             moment += np.cross(r, F)[2]
