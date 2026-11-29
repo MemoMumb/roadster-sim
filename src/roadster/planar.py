@@ -16,15 +16,17 @@ class State2D:
     angular_acceleration: float
 
     def vectorize(self):
-        vec = np.array([self.position[0], self.position[1], self.rotation,
+        com_vec = np.array([self.position[0], self.position[1], self.rotation,
                         self.velocity[0], self.velocity[1], self.angular_velocity])
-        return vec
-    def devectorize(cls, vec):
+        return com_vec
+
+    @classmethod
+    def devectorize(cls, com_vec):
         return cls(
-            position= vec[0:2].copy(),
-            rotation= vec[2],
-            velocity= vec[3:5].copy(),
-            angular_velocity= vec[5])
+            position= com_vec[0:2].copy(),
+            rotation= com_vec[2],
+            velocity= com_vec[3:5].copy(),
+            angular_velocity= com_vec[5])
 
 #perhaps this does not need to be a class?
 class Solver2D(DynamicsSolver):
@@ -61,13 +63,13 @@ class Solver2D(DynamicsSolver):
     def controlpoint_kinematics(self,
                                 state: State2D,
                                 position: np.ndarray):
-        r_body = np.array([position[0], position[2]])
-        r_world = self.rotation_matrix(state.rotation) @ r_body
+        r_rel_body = np.array([position[0], position[2]])
+        r_rel_world = self.rotation_matrix(state.rotation) @ r_rel_body
 
-        pos = state.position + r_world
-        velo = state.velocity + state.angular_velocity  \
-            * np.array([r_world[1] , -r_world[0]])
-        return pos, velo
+        pos_world = state.position + r_rel_world
+        velo_term = state.velocity + state.angular_velocity  \
+            * np.array([r_rel_world[1] , -r_rel_world[0]])
+        return pos_world, velo_term
 
 
     #find moment as a result of an applied force (force in world frame)
@@ -79,5 +81,5 @@ class Solver2D(DynamicsSolver):
             r = self.rotation_matrix(theta) @ np.array([force.location.pos[0]], [force.location.pos[2]])
             r = np.array([r[0], 0, r[1]])
             F = force.magnitudes
-            moment += np.cross(r, F)[1]
+            moment += np.cross(r, F)[2]
         return moment
