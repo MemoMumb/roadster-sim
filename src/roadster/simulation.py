@@ -12,6 +12,7 @@ class Simulation:
         self.vehicle = vehicle
         self.solver = solver
 
+    #TODO implement contact forces, read input thruster file.
     def net_forces(self, current_time,
                    state: State2D):
         init_x = 0
@@ -95,4 +96,5 @@ if __name__ == "__main__":
 
     times, states = sim.run_euler(0.4, 0.01)
     end_state = State2D.devectorize(states[-1])
+    np.savetxt("output.csv", states, delimiter=",")
 
