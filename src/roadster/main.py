@@ -3,6 +3,8 @@ from roadster.vehicle import Vehicle, ControlPoint
 from roadster.planar import Solver2D, State2D
 from roadster.simulation import Simulation
 
+
+
 r2d_points = {
     "front": ControlPoint(
         name = "front",
@@ -45,4 +47,6 @@ sim = Simulation(
 
 times, states = sim.run_2d_euler(0.4, 0.01)
 end_state = State2D.devectorize(states[-1])
-np.savetxt("output.csv", states, delimiter=",")
+
+time_state = np.column_stack((times, states))
+np.savetxt("output.csv", time_state, delimiter=",")
