@@ -8,12 +8,12 @@ from roadster.simulation import Simulation
 r2d_points = {
     "front": ControlPoint(
         name = "front",
-        pos = np.array([1, 0, -0.2])
+        pos = np.array([1.71, 0, -0.6])
     ),
 
     "rear": ControlPoint(
         name = "rear",
-        pos = np.array([-1, 0, -0.2])
+        pos = np.array([-1.71, 0, -0.6])
     ),
 
     "CG": ControlPoint(
@@ -45,7 +45,7 @@ sim = Simulation(
     solver=solver_2d
 )
 
-times, states = sim.run_2d_euler(0.4, 0.01)
+times, states = sim.run_2d_euler(2.0, 0.001)
 end_state = State2D.devectorize(states[-1])
 
 time_state = np.column_stack((times, states))

@@ -4,6 +4,7 @@ from roadster.vehicle import Vehicle
 from roadster.dynamics_solver import DynamicsSolver
 from roadster.planar import State2D
 from roadster.force import Force
+from roadster.contact import wheel_force
 import roadster.quaternion as qt
 
 @dataclass
@@ -36,8 +37,13 @@ class Simulation:
             init_force, init_moment = self.net_forces(current_time, current_state)
             init_force = Force(init_force, self.vehicle.control_points["CG"])
 
-            com_accel, alpha = self.solver.derivative(State2D.devectorize(self.state), self.vehicle,
-                                                      init_force)
+            forces = [init_force]
+            for name in ["front", "rear"]:
+                wheel = self.vehicle.control_points[name]
+                pos, velo = self.solver.controlpoint_kinematics(current_state, wheel.pos)
+                forces.append(wheel_force(self.vehicle, wheel, pos, velo))
+
+            com_accel, alpha = self.solver.derivative(current_state, self.vehicle, *forces)
 
             current_state.acceleration = com_accel
             current_state.angular_acceleration = alpha
