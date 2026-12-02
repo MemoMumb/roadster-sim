@@ -39,24 +39,26 @@ for dt in [0.001, 0.0005]:
           f"max compression = {-log[:, 3].min() * 1000:.1f} mm, "
           f"peak load = {log[:, 2].max() / 1000:.1f} kN")
 
-plt.figure()
+plt.figure(figsize=(8, 9))
 plt.subplot(3, 1, 1); plt.plot(t, s[:, 1]); plt.ylabel("COM height [m]")
 plt.subplot(3, 1, 2); plt.plot(log[:, 0], log[:, 2] / 1000); plt.ylabel("Normal load [kN]")
 plt.subplot(3, 1, 3); plt.plot(log[:, 0], np.maximum(-log[:, 3], 0) * 1000); plt.ylabel("Compression [mm]")
 plt.xlabel("Time [s]"); plt.suptitle("Free drop")
+plt.tight_layout()
 plt.savefig("stage1_drop.png")
 
 # Drive, coast, brake
 t, s, log = run(0.58, 8, 0.001, drive_coast_brake)
 print(f"Drive/brake: top speed = {s[:, 3].max():.2f} m/s, final speed = {s[-1, 3]:.3f} m/s")
 
-plt.figure()
+plt.figure(figsize=(8, 9))
 plt.subplot(4, 1, 1); plt.plot(log[:, 0], log[:, 1] / 1000); plt.ylabel("Wheel force [kN]")
 plt.subplot(4, 1, 2); plt.plot(t, s[:, 3]); plt.ylabel("Speed [m/s]")
 plt.subplot(4, 1, 3); plt.plot(t, np.degrees(s[:, 2])); plt.ylabel("Pitch [deg] (+ nose down)")
 plt.subplot(4, 1, 4); plt.plot(log[:, 0], log[:, 2] / 1000, label="front")
 plt.plot(log[:, 0], log[:, 5] / 1000, label="rear"); plt.ylabel("Normal load [kN]"); plt.legend()
 plt.xlabel("Time [s]"); plt.suptitle("Drive (0-3 s), coast (3-5 s), brake (5 s+)")
+plt.tight_layout()
 plt.savefig("stage1_drive_brake.png")
 
 np.savetxt("output.csv", np.column_stack((t, s)), delimiter=",")
