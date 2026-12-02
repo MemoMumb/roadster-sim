@@ -8,8 +8,8 @@ from roadster.contact import brake_command
 # Car: 1800 kg, 4.5 m x 1.2 m box, wheels 1.71 m ahead/behind and 0.6 m below the COM
 m = 1800
 points = {
-    "front": ControlPoint("front", np.array([1.71, 0, -0.6])),
-    "rear":  ControlPoint("rear",  np.array([-1.71, 0, -0.6])),
+    "front": ControlPoint("front", np.array([1.71, 0, -0.6]), True),
+    "rear":  ControlPoint("rear",  np.array([-1.71, 0, -0.6]), True),
     "CG":    ControlPoint("CG",    np.array([0, 0, 0])),
 }
 car = Vehicle(mass=m, inertia=np.array([m * (4.5**2 + 1.2**2) / 12]), control_points=points)
