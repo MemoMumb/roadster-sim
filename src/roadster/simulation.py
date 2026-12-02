@@ -41,8 +41,7 @@ class Simulation:
 
         forces = [gravity]
         row = [current_time]
-        for name in self.vehicle.wheels:
-            wheel = self.vehicle.control_points[name]
+        for wheel in self.vehicle.wheels:
             pos, velo = self.solver.controlpoint_kinematics(state, wheel.pos)
             force = wheel_force(self.vehicle, wheel, pos, velo, cmd)
             forces.append(force)
