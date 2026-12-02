@@ -44,13 +44,13 @@ class State3D:
             )
 
 #perhaps this does not need to be a class?
-class Solver2D(DynamicsSolver):
+class Solver3D(DynamicsSolver):
     def __init__(self):
         pass
 
     #find acceleration and angular acceleration
     def derivative(self,
-                   state: State2D,
+                   state: State3D,
                    vehicle: Vehicle, 
                    *forces: Force):
 

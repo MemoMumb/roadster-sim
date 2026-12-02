@@ -89,8 +89,12 @@ class Solver2D(DynamicsSolver):
     def moment(self, theta, *forces):
         moment = 0
         for force in forces:
-            r = self.rotation_matrix(theta) @ np.array([force.location.pos[0], force.location.pos[2]])
-            r = np.array([r[0], 0, r[1]])
-            F = force.magnitudes
+            if force.in_world:
+                r = self.rotation_matrix(theta) @ np.array([force.location.pos[0], force.location.pos[2]])
+                r = np.array([r[0], 0, r[1]])
+                F = force.magnitudes
+            else:
+                r = np.array([force.location.pos[0], 0, force.location.pos[2]])
+                F = force.magnitudes
             moment += np.cross(r, F)[1]
         return moment
