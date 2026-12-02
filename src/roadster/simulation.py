@@ -9,10 +9,13 @@ import roadster.quaternion as qt
 
 @dataclass
 class Simulation:
-    def __init__(self, state: np.ndarray, vehicle: Vehicle, solver: DynamicsSolver):
+    def __init__(self, state: np.ndarray, vehicle: Vehicle, solver: DynamicsSolver,
+                 wheel_command=None):
         self.state = state
         self.vehicle = vehicle
         self.solver = solver
+        self.wheel_command = wheel_command   
+        self.log = []                        
 
     #TODO implement contact forces, read input thruster file.
     def net_forces(self, current_time,
@@ -37,11 +40,19 @@ class Simulation:
             init_force, init_moment = self.net_forces(current_time, current_state)
             init_force = Force(init_force, self.vehicle.control_points["CG"])
 
+            cmd = 0.0
+            if self.wheel_command is not None:
+                cmd = self.wheel_command(current_time, current_state)
+
             forces = [init_force]
+            row = [current_time]
             for name in ["front", "rear"]:
                 wheel = self.vehicle.control_points[name]
                 pos, velo = self.solver.controlpoint_kinematics(current_state, wheel.pos)
-                forces.append(wheel_force(self.vehicle, wheel, pos, velo))
+                f = wheel_force(self.vehicle, wheel, pos, velo, cmd)
+                forces.append(f)
+                row += [f.magnitudes[0], f.magnitudes[2], pos[-1]]
+            self.log.append(row)
 
             com_accel, alpha = self.solver.derivative(current_state, self.vehicle, *forces)
 
