@@ -38,7 +38,7 @@ def calculate_balanced_thrust(total_thrust, front_point, rear_point):
   front_x = front_point.pos[0]
   rear_x = rear_point.pos[0]
 
-  denominator == front_x - rear_x
+  denominator = front_x - rear_x
 
   front_thrust = -rear_x / denominator * total_thrust
   rear_thrust = front_x / denominator * total_thrust
