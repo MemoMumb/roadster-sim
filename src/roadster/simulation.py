@@ -7,16 +7,21 @@ from roadster.planar import State2D
 from roadster.force import Force
 from roadster.contact import wheel_force
 import roadster.quaternion as qt
+from roadster.thrusters import get_active_thruster_forces, stage2_thruster_forces
 
 @dataclass
 class Simulation:
     def __init__(self, state: np.ndarray, vehicle: Vehicle, solver: DynamicsSolver,
-                 wheel_command=None):
+                 wheel_command=None, thrust_command=None, stage2_params=None,
+                 mappings=None):
         self.state = state
         self.vehicle = vehicle
         self.solver = solver
         self.wheel_command = wheel_command   
         self.log = []
+        self.thrust_command = thrust_command
+        self.stage2_params = stage2_params
+        self.mappings = mappings
 
     #read in a thruster command csv file and convert to numpy array
     #also encodes each thruster with an integer id
@@ -46,7 +51,16 @@ class Simulation:
             force = wheel_force(self.vehicle, wheel, pos, velo, cmd)
             forces.append(force)
             row.extend([force.magnitudes[0], force.magnitudes[2], pos[-1]])
-
+        thruster_forces = get_active_thruster_forces(self.thrust_command, self.mapping,
+                                                     self.vehicle_control_points, current_time)
+        forces.extend(thruster_forces)
+        if self.stage2_params is not None:
+            thruster_forces = self.stage2_params(current_time=current_time,
+                                                 front_point=self.vehicle_control_points['front'],
+                                                 rear_point=self.vheicle_control_points['rear'],
+                                                 **self.stage2_params)
+            forces.extend(thruster_forces)
+            
         return forces, row
     
     

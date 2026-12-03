@@ -6,7 +6,7 @@ from roadster.force import Force
 
 def create_thruster_force(force_vector, control_point):
 
-  force_vector = np.array(force_vector, dtype-float)
+  force_vector = np.array(force_vector, dtype=float)
   return Force(force_vector, control_point)
 
 
@@ -14,23 +14,23 @@ def get_active_thruster_forces(commands, id_map, control_points, current_time):
 
   forces = []
 
-reverse_id_map = {v: k for k, v in id_map.items()}
+  reverse_id_map = {v: k for k, v in id_map.items()}
 
-for command in commands:
-  controlpoint_id = command[0]
-  start_time = command[1]
-  end_time = command[2]
+  for command in commands:
+    controlpoint_id = command[0]
+    start_time = command[1]
+    end_time = command[2]
 
-  if start_time <= current_time < end_time:
-    controlpoint_name = reverse_id_map[controlpoint_id]
-    control_point = control_points[controlpoint_name]
+    if start_time <= current_time < end_time:
+      controlpoint_name = reverse_id_map[controlpoint_id]
+      control_point = control_points[controlpoint_name]
 
-    force_vector = command[3:6]
+      force_vector = command[3:6]
 
-    force = create_thruster_force(force_vector, control_point)
-    forces.append(force)
+      force = create_thruster_force(force_vector, control_point)
+      forces.append(force)
 
-return forces
+  return forces
 
 
 def calculate_balanced_thrust(total_thrust, front_point, rear_point):

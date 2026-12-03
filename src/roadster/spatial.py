@@ -48,6 +48,20 @@ class Solver3D(DynamicsSolver):
     def __init__(self):
         pass
 
+
+    @staticmethod
+    def quaternion_rotation_matrix(rotation: qt.Quaternion):
+        w = rotation.w
+        x = rotation.x
+        y = rotation.y
+        z = rotation.z
+
+        rotation_matrix = np.array([
+            [1 - 2*(y**2+z**2), 2*(x*y-w*z), 2*(x*z+w*y)],
+            [2*(x*y+w*z), 1-2*(x**2+z**2), 2*(y*z-w*x)],
+            [2*(x*z -w*y), 2*(y*z+w*x), 1-2*(x**2+y**2)]])
+
+        return rotation_matrix
     #find acceleration and angular acceleration
     def derivative(self,
                    state: State3D,
@@ -58,14 +72,18 @@ class Solver3D(DynamicsSolver):
         moments = self.moment(state.rotation, *forces)
 
         for force in forces:
-            net_force += force.magnitudes
+            net_force += np.asarray(force.magnitudes)
 
-        acceleration = net_force / vehicle.mass
-        I_zz = np.asarray(vehicle.inertia).flat[0]
+        com_acceleration = net_force / vehicle.mass
+        moI = np.asarray(vehicle.inertia)
+        moI = np.diag(moI)
+        moI_world = rotation_matrix @ moI @ rotation_matrix.T
+        rotation_matrix = self.quaternion_rotation_matrix(state.rotation)
+
+        angular_velocity = state.angular_velocity
+        alpha = np.linalg.solve(moI_world, moments - np.cross(angular_velocity, moI_world @ angular_velocity))
         
-        alpha = moments / I_zz
-        
-        return np.array([acceleration[0], acceleration[2]]), alpha
+        return np.asarray(com_acceleration), np.asarray(alpha)
 
     #def controlpoint_kinematics(self,
     #                            state: State2D,
@@ -82,11 +100,15 @@ class Solver3D(DynamicsSolver):
     #find moment as a result of an applied force (force in world frame)
     #a force is applied on a ControlPoint object (location in in-body frame)
     #convert the location to world frame for the moment (M = r x F)
-    def moment(self, theta, *forces):
-        moment = 0
+    def moment(self,
+               rotation: qt.Quaternion, 
+               *forces):
+        rotation_matrix= self.quaternion_rotation_matrix(rotation)
+        net_moment_arr = np.zeros(3)
         for force in forces:
-            r = self.rotation_matrix(theta) @ np.array([force.location.pos[0], force.location.pos[2]])
-            r = np.array([r[0], 0, r[1]])
-            F = force.magnitudes
-            moment += np.cross(r, F)[1]
-        return moment
+            point_rel2com = np.asarray(force.location.pos)
+            point_rel2com = rotation_matrix @ point_rel2com
+
+            force_world_frame = np.asanyarray(force.magnitudes)
+            net_moment_arr += np.cross(point_rel2com, force_world_frame)
+        return net_moment_arr
