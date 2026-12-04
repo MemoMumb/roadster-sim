@@ -7,7 +7,7 @@ class Quaternion:
     vector: np.ndarray
 
     def __post_init__(self):
-        self.vector = np.array(self.position, dtype= float)
+        self.vector = np.array(self.vector, dtype= float)
 
     #hamiltonian product for quaternions q1 and q2
     @staticmethod
