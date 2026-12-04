@@ -12,16 +12,21 @@ from roadster.thrusters import get_active_thruster_forces, stage2_thruster_force
 @dataclass
 class Simulation:
     def __init__(self, state: np.ndarray, vehicle: Vehicle, solver: DynamicsSolver,
-                 wheel_command=None, thrust_command=None, stage2_params=None,
+                 thruster_path: str = None, wheel_command=None, thrust_command=None, stage2_params=None,
                  mappings=None):
         self.state = state
         self.vehicle = vehicle
         self.solver = solver
-        self.wheel_command = wheel_command   
+        self.wheel_command = wheel_command
+        self.thruster_path = thruster_path   
         self.log = []
-        self.thrust_command = thrust_command
-        self.stage2_params = stage2_params
-        self.mappings = mappings
+
+        
+        #unused?
+        
+        #self.thrust_command = thrust_command
+        #self.stage2_params = stage2_params
+        #self.mappings = mappings
 
     #read in a thruster command csv file and convert to numpy array
     #also encodes each thruster with an integer id
@@ -35,6 +40,29 @@ class Simulation:
         
         return file.to_numpy(), id_map
 
+
+    #get the thruster forces that are currently acting on the vehicle.
+    def get_active_thruster_forces(self, current_time) -> list:
+        forces = []
+        thruster_commands, id_map = Simulation.read_thruster_input(self.thruster_path)
+        reverse_id_map = {v: k for k, v in id_map.items()}
+    
+        for command in thruster_commands:
+            controlpoint_id = command[0]
+            start_time = command[1]
+            end_time = command[2]
+    
+            if start_time <= current_time < end_time:
+                controlpoint_name = reverse_id_map[controlpoint_id]
+                control_point = self.vehicle.control_points[controlpoint_name]
+    
+                force_vector = command[3:6]
+
+            forces.append(Force(force_vector, control_point, in_world=False)) #thruster forces are defined as in-body!
+    
+        return forces
+
+    #get all forces acting on body
     def net_forces(self, current_time, state: State2D):
         gravity = Force(
             np.array([0, 0, -self.vehicle.mass * 9.81]),
@@ -51,9 +79,13 @@ class Simulation:
             force = wheel_force(self.vehicle, wheel, pos, velo, cmd)
             forces.append(force)
             row.extend([force.magnitudes[0], force.magnitudes[2], pos[-1]])
-        thruster_forces = get_active_thruster_forces(self.thrust_command, self.mapping,
-                                                     self.vehicle_control_points, current_time)
-        forces.extend(thruster_forces)
+
+        #read thruster forces only if a thruster input file path is supplied
+        if self.thruster_path is not None:
+            thruster_forces = self.get_active_thruster_forces(self.thruster_path, current_time)
+            forces.extend(thruster_forces)
+        
+        
         if self.stage2_params is not None:
             thruster_forces = self.stage2_params(current_time=current_time,
                                                  front_point=self.vehicle_control_points['front'],
