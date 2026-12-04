@@ -48,20 +48,6 @@ class Solver3D(DynamicsSolver):
     def __init__(self):
         pass
 
-
-    @staticmethod
-    def quaternion_rotation_matrix(rotation: qt.Quaternion):
-        w = rotation.w
-        x = rotation.x
-        y = rotation.y
-        z = rotation.z
-
-        rotation_matrix = np.array([
-            [1 - 2*(y**2+z**2), 2*(x*y-w*z), 2*(x*z+w*y)],
-            [2*(x*y+w*z), 1-2*(x**2+z**2), 2*(y*z-w*x)],
-            [2*(x*z -w*y), 2*(y*z+w*x), 1-2*(x**2+y**2)]])
-
-        return rotation_matrix
     #find acceleration and angular acceleration
     def derivative(self,
                    state: State3D,
@@ -78,7 +64,7 @@ class Solver3D(DynamicsSolver):
         moI = np.asarray(vehicle.inertia)
         moI = np.diag(moI)
         moI_world = rotation_matrix @ moI @ rotation_matrix.T
-        rotation_matrix = self.quaternion_rotation_matrix(state.rotation)
+        rotation_matrix = qt.quaternion_rotation_matrix(state.rotation)
 
         angular_velocity = state.angular_velocity
         alpha = np.linalg.solve(moI_world, moments - np.cross(angular_velocity, moI_world @ angular_velocity))
@@ -103,7 +89,7 @@ class Solver3D(DynamicsSolver):
     def moment(self,
                rotation: qt.Quaternion, 
                *forces):
-        rotation_matrix= self.quaternion_rotation_matrix(rotation)
+        rotation_matrix= qt.quaternion_rotation_matrix(rotation)
         net_moment_arr = np.zeros(3)
         for force in forces:
             point_rel2com = np.asarray(force.location.pos)
