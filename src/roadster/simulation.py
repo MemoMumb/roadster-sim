@@ -23,10 +23,10 @@ class Simulation:
 
         
         #unused?
-        
-        #self.thrust_command = thrust_command
-        #self.stage2_params = stage2_params
-        #self.mappings = mappings
+
+        self.thrust_command = thrust_command
+        self.stage2_params = stage2_params
+        self.mappings = mappings
 
     #read in a thruster command csv file and convert to numpy array
     #also encodes each thruster with an integer id
@@ -82,7 +82,7 @@ class Simulation:
 
         #read thruster forces only if a thruster input file path is supplied
         if self.thruster_path is not None:
-            thruster_forces = self.get_active_thruster_forces(self.thruster_path, current_time)
+            thruster_forces = self.get_active_thruster_forces(current_time)
             forces.extend(thruster_forces)
         
         

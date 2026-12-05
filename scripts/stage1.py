@@ -18,7 +18,7 @@ car = Vehicle(mass=m, inertia=np.array([m * (4.5**2 + 1.2**2) / 12]), control_po
 def run(height, time, dt, wheel_command=None):
     start = State2D(position=[0, height], velocity=[0, 0], acceleration=[0, 0],
                     rotation=0, angular_velocity=0, angular_acceleration=0)
-    sim = Simulation(start.vectorize(), car, Solver2D(), wheel_command)
+    sim = Simulation(start.vectorize(), car, Solver2D(), wheel_command=wheel_command)
     times, states = sim.run_2d_euler(time, dt)
     return times, states, np.array(sim.log)
 
@@ -48,7 +48,7 @@ plt.tight_layout()
 plt.savefig("stage1_drop.png")
 
 # Drive, coast, brake
-t, s, log = run(0.58, 8, 0.001, drive_coast_brake)
+t, s, log = run(0.58, 8, 0.001, wheel_command=drive_coast_brake)
 print(f"Drive/brake: top speed = {s[:, 3].max():.2f} m/s, final speed = {s[-1, 3]:.3f} m/s")
 
 plt.figure(figsize=(8, 9))
