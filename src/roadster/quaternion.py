@@ -30,7 +30,7 @@ def conjugate(q1: "Quaternion") -> "Quaternion":
 #if the vehicle's orientation is already given by a quaternion q1, and v1 describes a vector in the in-body frame, this converts the vector in the in-body frame to the world frame.
 @staticmethod
 def rotate_by_quaternion(v1: np.ndarray, q1: "Quaternion") -> np.ndarray:
-    return (Quaternion.multiply(Quaternion.multiply(q1, Quaternion(0, v1)), Quaternion.conjugate(q1))).vector
+    return (multiply(multiply(q1, Quaternion(0, v1)), conjugate(q1))).vector
 
 #rotate a vector v1 around an axis by an angle. output the rotated vector
 @staticmethod
@@ -45,7 +45,7 @@ def quaternion_from_axisangle(axis: np.ndarray, angle: float) -> "Quaternion":
 def quaternion_from_rotation_vector(vec: np.ndarray) -> "Quaternion":
     if np.linalg.norm(vec) == 0:
         return Quaternion(1.0, np.zeros(3))
-    return Quaternion.quaternion_from_axisangle(vec, np.linalg.norm(vec))
+    return quaternion_from_axisangle(vec, np.linalg.norm(vec))
 
 #find norm of a quaternion
 @staticmethod
@@ -55,15 +55,15 @@ def norm(q1: "Quaternion") -> float:
 #normalize a quaternion
 @staticmethod
 def normalized(q1: "Quaternion") -> "Quaternion":
-    norm = Quaternion.norm(q1)
-    return Quaternion(q1.scalar/norm, q1.vector/norm)
+    q_norm = norm(q1)
+    return Quaternion(q1.scalar/q_norm, q1.vector/q_norm)
 
 @staticmethod
 def quaternion_rotation_matrix(rotation: "Quaternion"):
-    w = rotation.w
-    x = rotation.x
-    y = rotation.y
-    z = rotation.z
+    w = rotation.scalar
+    x = rotation.vector[0]
+    y = rotation.vector[1]
+    z = rotation.vector[2]
 
     rotation_matrix = np.array([
         [1 - 2*(y**2+z**2), 2*(x*y-w*z), 2*(x*z+w*y)],
