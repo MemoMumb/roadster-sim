@@ -25,22 +25,26 @@ class State3D:
         self.angular_acceleration = np.array(self.angular_acceleration, dtype= float)
 
     def vectorize(self):
-        com_vec = np.array([self.position[0], self.position[1], self.position[2], 
+        com_vec = np.array([
+                        self.position[0], self.position[1], self.position[2], 
                         self.velocity[0], self.velocity[1], self.velocity[2],
-                        self.acceleration[0], self.acceleration[1], self.acceleration[2],])
+                        self.acceleration[0], self.acceleration[1], self.acceleration[2],
+                        
+                        self.angular_acceleration[0], self.angular_acceleration[1], self.angular_acceleration[2],
+                        self.angular_velocity[0], self.angular_velocity[1], self.angular_velocity[2],
+                        self.rotation.scalar, self.rotation.vector[0], self.rotation.vector[1], self.rotation.vector[2]])
         return com_vec
 
     @classmethod
     def devectorize(cls, com_vec):
         return cls(
-            position= com_vec[0:2].copy(),
-            rotation= com_vec[2],
-            
-            velocity= com_vec[3:5].copy(),
-            angular_velocity= com_vec[5],
+            position= com_vec[0:3].copy(),          
+            velocity= com_vec[3:6].copy(),
+            acceleration= com_vec[6:9].copy(),
 
-            acceleration= com_vec[6:8].copy(),
-            angular_acceleration= com_vec[8]
+            angular_acceleration= com_vec[9:12].copy(),
+            angular_velocity= com_vec[12:15].copy(),
+            rotation= qt.Quaternion(com_vec[15], com_vec[16:19])
             )
 
 #perhaps this does not need to be a class?
@@ -48,7 +52,7 @@ class Solver3D(DynamicsSolver):
     def __init__(self):
         pass
 
-    #find acceleration and angular acceleration
+    #find acceleration and angular acceleration. acceleration will be in world frame, angular acceleration will be in in-body frame
     def derivative(self,
                    state: State3D,
                    vehicle: Vehicle, 
@@ -92,9 +96,15 @@ class Solver3D(DynamicsSolver):
         rotation_matrix= qt.quaternion_rotation_matrix(rotation)
         net_moment_arr = np.zeros(3)
         for force in forces:
-            point_rel2com = np.asarray(force.location.pos)
-            point_rel2com = rotation_matrix @ point_rel2com
 
-            force_world_frame = np.asanyarray(force.magnitudes)
-            net_moment_arr += np.cross(point_rel2com, force_world_frame)
+            point_rel2com = np.asarray(force.location.pos) #get r vector as position relative to center of mass (in-body frame)
+            point_world = rotation_matrix @ point_rel2com #rotate the r vector using the vehicle quaternion to make it in the world frame
+
+            #convert the force to world frame, if it is not.
+            if not force.in_world:
+                force_world = rotation_matrix @ np.asanyarray(force.magnitudes)
+            else:
+                force_world = np.asanyarray(force.magnitudes)
+            
+            net_moment_arr += np.cross(point_world, force_world) #find the resulting moment
         return net_moment_arr
