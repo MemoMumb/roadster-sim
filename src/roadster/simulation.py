@@ -10,7 +10,6 @@ from roadster.state import State, State2D, State3D
 from roadster.force import Force
 import roadster.quaternion as qt
 from roadster.contact import wheel_force
-from roadster.thrusters import get_active_thruster_forces, stage2_thruster_forces
 
 @dataclass
 class Simulation:

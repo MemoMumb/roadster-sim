@@ -1,9 +1,7 @@
 from roadster.dynamics_solver import DynamicsSolver
 from roadster.vehicle import Vehicle
-from roadster.vehicle import ControlPoint
 from roadster.force import Force
 from roadster.state import State2D
-from dataclasses import dataclass
 import numpy as np
 
 

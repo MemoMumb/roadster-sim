@@ -1,10 +1,8 @@
 from roadster.dynamics_solver import DynamicsSolver
 from roadster.vehicle import Vehicle
-from roadster.vehicle import ControlPoint
 from roadster.force import Force
 import roadster.quaternion as qt
 from roadster.state import State3D
-from dataclasses import dataclass
 import numpy as np
 
 class Solver3D(DynamicsSolver):
