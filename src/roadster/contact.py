@@ -25,9 +25,9 @@ def brake_command(F_brake, v_tangent, v_eps=0.05):
     """Brake force that goes to zero when the car stops."""
     return -F_brake * np.tanh(v_tangent / v_eps)
 
-
+#wheel forces are defined in_world
 def wheel_force(vehicle, wheel, pos, velo, wheel_cmd=0.0):
     """Ground force on one wheel."""
     gap, v_normal, _ = floor_gap(pos, velo)
     F_t, N = support_force(gap, v_normal, vehicle.k, vehicle.c, vehicle.mu, wheel_cmd)
-    return Force(np.array([F_t, 0.0, N]), wheel)
+    return Force(np.array([F_t, 0.0, N]), wheel, in_world = True)

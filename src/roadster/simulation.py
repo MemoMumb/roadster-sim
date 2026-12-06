@@ -1,12 +1,15 @@
 import pandas as pd
 import numpy as np
+import math
+
 from dataclasses import dataclass
 from roadster.vehicle import Vehicle
 from roadster.dynamics_solver import DynamicsSolver
-from roadster.planar import State2D
+from roadster.planar import Solver2D
+from roadster.state import State, State2D, State3D
 from roadster.force import Force
-from roadster.contact import wheel_force
 import roadster.quaternion as qt
+from roadster.contact import wheel_force
 from roadster.thrusters import get_active_thruster_forces, stage2_thruster_forces
 
 @dataclass
@@ -57,16 +60,16 @@ class Simulation:
                 control_point = self.vehicle.control_points[controlpoint_name]
     
                 force_vector = command[3:6]
-
-            forces.append(Force(force_vector, control_point, in_world=False)) #thruster forces are defined as in-body!
+                forces.append(Force(force_vector, control_point, in_world=False)) #thruster forces are defined as in-body!
     
         return forces
 
     #get all forces acting on body
-    def net_forces(self, current_time, state: State2D):
+    def net_forces(self, current_time, state: State):
         gravity = Force(
             np.array([0, 0, -self.vehicle.mass * 9.81]),
             self.vehicle.control_points["CG"],
+            in_world = True
         )
         cmd = 0.0
         if self.wheel_command is not None:
@@ -95,16 +98,28 @@ class Simulation:
             
         return forces, row
     
-    
-    def run_2d_euler(self, sim_time, dt):
-        steps = sim_time / dt
-        times = np.zeros(int(steps + 1))
-        states = np.zeros((int(steps + 1), 9))
-        states[0] = self.state.copy()
 
-        for i in range(int(steps)):
+    #position, velocity, acceleration variables could be either 2 or 3 element ndarrays 
+    #rotation, angular velocity, angular acceleration variables could be either a float or 3 element ndarray
+    #might cause some issues
+    def run_2d_euler(self, sim_time, dt):
+        ratio = sim_time / dt
+        nearest = round(ratio)
+        steps = (
+            nearest
+            if math.isclose(ratio, nearest, rel_tol=0.0, abs_tol=1e-9)
+            else math.floor(ratio)
+        )
+
+        times = np.zeros(steps+1)
+
+        state_init = self.state.copy() #get initial state
+        states = np.zeros((steps+1, len(state_init))) #initial state could either be 2d (9 element array) or 3d (19 element array)
+        states[0] = state_init
+
+        for i in range(steps):
             current_time = i * dt
-            current_state = State2D.devectorize(self.state)
+            current_state = State2D.devectorize(self.state) if isinstance(self.solver, Solver2D) else State3D.devectorize(self.state) #determine which state is used based on solver used
             forces, row = self.net_forces(current_time, current_state)
             self.log.append(row)
 
@@ -117,7 +132,13 @@ class Simulation:
             current_state.angular_velocity += alpha * dt
 
             current_state.position += current_state.velocity * dt
-            current_state.rotation += current_state.angular_velocity * dt
+
+            #determine if we are using a 2d or 3d solver, then find orientation
+            if isinstance(self.solver, Solver2D): 
+                current_state.rotation += current_state.angular_velocity * dt #solve for 2d rotation
+            else:
+                delta_q = qt.quaternion_from_rotation_vector(current_state.angular_velocity * dt)
+                current_state.rotation = qt.normalized(qt.multiply(delta_q, current_state.rotation)) # solve for 3d rotation/orientation
 
             self.state = current_state.vectorize()
             times[i + 1] = (i + 1) * dt
