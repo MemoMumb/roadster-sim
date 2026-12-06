@@ -1,9 +1,13 @@
+import sys
 import numpy as np
 import matplotlib.pyplot as plt
+from pathlib import Path
 from roadster.vehicle import Vehicle, ControlPoint
 from roadster.planar import Solver2D, State2D
 from roadster.simulation import Simulation
 from roadster.contact import brake_command
+
+HERE = Path(__file__).resolve().parent
 
 # Car: 1800 kg, 4.5 m x 1.2 m box, wheels 1.71 m ahead/behind and 0.6 m below the COM
 m = 1800
@@ -45,7 +49,7 @@ plt.subplot(3, 1, 2); plt.plot(log[:, 0], log[:, 2] / 1000); plt.ylabel("Normal 
 plt.subplot(3, 1, 3); plt.plot(log[:, 0], np.maximum(-log[:, 3], 0) * 1000); plt.ylabel("Compression [mm]")
 plt.xlabel("Time [s]"); plt.suptitle("Free drop")
 plt.tight_layout()
-plt.savefig("stage1_drop.png")
+plt.savefig(HERE / "stage1_drop.png")
 
 # Drive, coast, brake
 t, s, log = run(0.58, 8, 0.001, wheel_command=drive_coast_brake)
@@ -59,7 +63,14 @@ plt.subplot(4, 1, 4); plt.plot(log[:, 0], log[:, 2] / 1000, label="front")
 plt.plot(log[:, 0], log[:, 5] / 1000, label="rear"); plt.ylabel("Normal load [kN]"); plt.legend()
 plt.xlabel("Time [s]"); plt.suptitle("Drive (0-3 s), coast (3-5 s), brake (5 s+)")
 plt.tight_layout()
-plt.savefig("stage1_drive_brake.png")
+plt.savefig(HERE / "stage1_drive_brake.png")
 
-np.savetxt("output.csv", np.column_stack((t, s)), delimiter=",")
-plt.show()
+anim = s.copy()
+anim[:, 2] = -anim[:, 2]      # viewer wants nose-up pitch
+np.savetxt(HERE / "output.csv", np.column_stack((t, anim)), delimiter=",")
+(HERE / "obstacles.csv").unlink(missing_ok=True)   # no obstacle in this stage
+
+# 2D animation of drive/coast/brake (course viewer); also shows the plots above
+sys.path.insert(0, str(HERE.parent))
+from visualizer.roadster_2d import animate2D
+out = animate2D(t, s[:, 0], s[:, 1], -s[:, 2], title="Stage 1: drive, coast, brake")

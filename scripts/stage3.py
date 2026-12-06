@@ -1,3 +1,4 @@
+import sys
 import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
@@ -5,7 +6,7 @@ from roadster.vehicle import Vehicle, ControlPoint
 from roadster.planar import Solver2D, State2D
 from roadster.simulation import Simulation
 from roadster.force import Force
-from roadster.thrusters import thrust_pulse
+from roadster.thrusters import load_case, case_thrust
 
 HERE = Path(__file__).resolve().parent
 
@@ -22,40 +23,19 @@ points = {
 }
 car = Vehicle(mass=m, inertia=np.array([I]), control_points=points)
 arm = 1.5          # thruster distance from COM [m]
-ramp = 0.05        # smooth pulse edges [s]
-
-
-def make_schedule(couple_time):
-    """Frontflip schedule. couple_time = length of each couple pulse [s]."""
-    couple_force = 1.5 * m * g                  # per thruster
-    spin_start = 1.22                           # just after the lift pulse ends
-    return dict(
-        launch=(0.6, 1.2, 2.2 * m * g),         # lift pulse: start, end, total thrust
-        landing=(2.5, 3.05, 2.3 * m * g),       # landing pulse
-        spin_up=(spin_start, spin_start + couple_time, couple_force),
-        spin_down=(spin_start + couple_time, spin_start + 2 * couple_time, couple_force),
-    )
-
-
-def body_thrust(t, sched):
-    """Thrust on each thruster, along the car's own up axis [N] (front, rear)."""
-    lift = (thrust_pulse(t, *sched["launch"][:2], ramp, sched["launch"][2]) +
-            thrust_pulse(t, *sched["landing"][:2], ramp, sched["landing"][2])) / 2
-    up = thrust_pulse(t, *sched["spin_up"][:2], ramp, sched["spin_up"][2])
-    down = thrust_pulse(t, *sched["spin_down"][:2], ramp, sched["spin_down"][2])
-    couple = up - down          # front pushes down / rear up = nose-down spin
-    return lift - couple, lift + couple
+CASES = HERE.parent / "cases"
 
 
 class FlipSim(Simulation):
     """Stage 1 simulation plus body-fixed thrusters (rotated into world axes)."""
-    def __init__(self, *args, schedule=None, **kwargs):
+    def __init__(self, *args, case=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.schedule = schedule
+        self.case = case
 
     def net_forces(self, current_time, state):
         forces, row = super().net_forces(current_time, state)
-        front, rear = body_thrust(current_time, self.schedule)
+        front = case_thrust(current_time, self.case["front_thruster"])[2]   # along car's up axis
+        rear = case_thrust(current_time, self.case["rear_thruster"])[2]
         R = Solver2D.rotation_matrix(state.rotation)       # body -> world
         for name, T in [("front_thruster", front), ("rear_thruster", rear)]:
             fx, fz = R @ np.array([0.0, T])
@@ -64,24 +44,26 @@ class FlipSim(Simulation):
         return forces, row
 
 
-def run(couple_time, dt=0.001):
+def run(case, dt=0.001):
     start = State2D(position=[0, 0.5779], velocity=[10, 0], acceleration=[0, 0],
                     rotation=0, angular_velocity=0, angular_acceleration=0)
-    sim = FlipSim(start.vectorize(), car, Solver2D(), schedule=make_schedule(couple_time))
+    sim = FlipSim(start.vectorize(), car, Solver2D(), case=case)
     t, s = sim.run_2d_euler(5, dt)
     return t, s, np.array(sim.log)
 
 
-def report(name, couple_time):
-    t, s, log = run(couple_time)
+def report(name, case_file):
+    case = load_case(CASES / case_file)
+    t, s, log = run(case)
     theta, omega, vz = s[:, 2], s[:, 5], s[:, 4]
     airborne = (log[:, 2] == 0) & (log[:, 5] == 0)
     land = np.argmax(~airborne[1:] & airborne[:-1]) + 1
-    sched = make_schedule(couple_time)
-    end_spin = int(sched["spin_down"][1] / (t[1] - t[0]))
+    spin = case["front_thruster"][case["front_thruster"][:, 4] < 0]   # spin-up row (front pushes down)
+    couple_time = spin[0, 1] - spin[0, 0]
+    end_spin = int((spin[0, 1] + couple_time) / (t[1] - t[0]))
     accel = np.hypot(s[:, 6], s[:, 7] + g) / g
     impulse = np.trapezoid(np.abs(log[:, 7]) + np.abs(log[:, 8]), log[:, 0])
-    M = 2 * arm * sched["spin_up"][2]
+    M = 2 * arm * abs(spin[0, 4])
     print(f"--- {name} (couple pulse {couple_time:.3f} s) ---")
     print(f"Rotation at end of spin-down: {theta[end_spin] / (2 * np.pi):.3f} turns")
     print(f"Orientation error at landing: {np.degrees(theta[land] - 2 * np.pi):+.1f} deg")
@@ -93,8 +75,8 @@ def report(name, couple_time):
     return t, s, log, land
 
 
-failed = report("Failed schedule", 0.50)
-good = report("Improved schedule", 0.533)
+failed = report("Failed schedule", "stage3_flip_fail.csv")
+good = report("Improved schedule", "stage3_flip.csv")
 
 # Plots: failed (dashed) vs improved
 plt.figure(figsize=(8, 10))
@@ -122,4 +104,9 @@ t, s, log, _ = good
 anim = s.copy()
 anim[:, 2] = -anim[:, 2]
 np.savetxt(HERE / "output.csv", np.column_stack((t, anim)), delimiter=",")
-plt.show()
+(HERE / "obstacles.csv").unlink(missing_ok=True)   # no obstacle in this stage
+
+# 2D animation of the improved flip (course viewer); also shows the plots above
+sys.path.insert(0, str(HERE.parent))
+from visualizer.roadster_2d import animate2D
+out = animate2D(t, s[:, 0], s[:, 1], -s[:, 2], title="Stage 3: frontflip")

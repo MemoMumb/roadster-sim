@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 
 from roadster.force import Force
 
@@ -85,3 +86,18 @@ def stage2_thruster_forces(current_time, front_point, rear_point, launch_start, 
   total_thrust = lift + landing
 
   return create_balanced_thruster_forces(total_thrust, front_point, rear_point, theta)
+
+
+
+def load_case(path):
+  """Read a thrust case CSV -> {thruster name: rows of [start, end, fx, fy, fz]}."""
+  table = pd.read_csv(path, skipinitialspace=True)
+  return {name: rows.iloc[:, 1:].to_numpy(float) for name, rows in table.groupby("controlpoint")}
+
+
+def case_thrust(current_time, rows, ramp_time=0.05):
+  """Body-frame thrust [fx, fy, fz] of one thruster at this time, from its case rows [N]."""
+  total = np.zeros(3)
+  for start, end, fx, fy, fz in rows:
+    total += thrust_pulse(current_time, start, end, ramp_time, 1.0) * np.array([fx, fy, fz])
+  return total

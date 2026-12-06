@@ -1,10 +1,12 @@
+import sys
 import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
 from roadster.vehicle import Vehicle, ControlPoint
 from roadster.planar import Solver2D, State2D
 from roadster.simulation import Simulation
-from roadster.thrusters import stage2_thruster_forces, calculate_balanced_thrust
+from roadster.force import Force
+from roadster.thrusters import calculate_balanced_thrust, load_case, case_thrust
 
 HERE = Path(__file__).resolve().parent
 
@@ -20,12 +22,8 @@ points = {
 }
 car = Vehicle(mass=m, inertia=np.array([m * (4.5**2 + 1.2**2) / 12]), control_points=points)
 
-# Thrust schedule (total thrust, split front/rear by thrusters.py)
-jump = dict(launch_start=0.6, launch_end=1.2,      # lift pulse [s]
-            landing_start=2.25, landing_end=2.75,  # landing pulse [s]
-            launch_thrust=2.0 * m * g,             # 2 mg
-            landing_thrust=1.8 * m * g,            # 1.8 mg
-            ramp_time=0.05)
+# Thrust schedule, read from the case file (see cases/stage2_jump.csv)
+case = load_case(HERE.parent / "cases" / "stage2_jump.csv")
 
 # Obstacle [x_left, width, height] and pass/fail limits
 obstacle = [17.0, 2.0, 1.2]
@@ -34,7 +32,9 @@ max_touchdown = 2.0     # m/s
 
 
 def thrust(t):
-    return stage2_thruster_forces(t, points["front_thruster"], points["rear_thruster"], **jump)
+    """Thruster forces at time t (car stays level, so body up = world up)."""
+    return [Force(case_thrust(t, case[name]), points[name], in_world=True)
+            for name in ["front_thruster", "rear_thruster"]]
 
 
 class JumpSim(Simulation):
@@ -80,5 +80,12 @@ plt.suptitle("Stage 2: thruster jump")
 plt.tight_layout()
 plt.savefig(HERE / "stage2_jump.png")
 
-np.savetxt(HERE / "output.csv", np.column_stack((t, s)), delimiter=",")
-plt.show()
+anim = s.copy()
+anim[:, 2] = -anim[:, 2]      # viewer wants nose-up pitch
+np.savetxt(HERE / "output.csv", np.column_stack((t, anim)), delimiter=",")
+np.savetxt(HERE / "obstacles.csv", [obstacle], delimiter=",")   # box for view_2d
+
+# 2D animation with the obstacle (course viewer); also shows the plots above
+sys.path.insert(0, str(HERE.parent))
+from visualizer.roadster_2d import animate2D
+out = animate2D(t, x, z, -theta, obstacles=[obstacle], title="Stage 2: thruster jump")

@@ -1,0 +1,9 @@
+controlpoint, start_time, end_time, fx, fy, fz
+front_thruster, 0.6, 1.2, 0, 0, 19423.8
+rear_thruster, 0.6, 1.2, 0, 0, 19423.8
+front_thruster, 1.22, 1.72, 0, 0, -26487
+rear_thruster, 1.22, 1.72, 0, 0, 26487
+front_thruster, 1.72, 2.22, 0, 0, 26487
+rear_thruster, 1.72, 2.22, 0, 0, -26487
+front_thruster, 2.5, 3.05, 0, 0, 20306.7
+rear_thruster, 2.5, 3.05, 0, 0, 20306.7
